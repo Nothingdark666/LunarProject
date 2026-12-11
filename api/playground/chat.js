@@ -29,7 +29,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "llama-3.3-70b-versatile",
       "lunar-pro": "llama-3.1-8b-instant",
     },
-    supportsReasoning: false,
+    supportsReasoning: true,
   },
   {
     name: "CometAPI",
@@ -40,7 +40,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "gpt-4o-mini",
       "lunar-pro": "gemini-2.0-flash",
     },
-    supportsReasoning: false,
+    supportsReasoning: true,
   },
   {
     name: "DahlGlobal",
@@ -54,7 +54,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "MiniMaxAI/MiniMax-M2.7",
       "lunar-pro": "Qwen/Qwen3.8-Flash-Next",
     },
-    supportsReasoning: false,
+    supportsReasoning: true,
   },
   {
     name: "GeminiOpenAI",
@@ -69,7 +69,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "gemini-2.5-flash-lite",
       "lunar-pro": "gemini-flash-latest",
     },
-    supportsReasoning: false,
+    supportsReasoning: true,
   },
   {
     name: "Pollinations",
@@ -80,7 +80,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "openai",
       "lunar-pro": "openai",
     },
-    supportsReasoning: false,
+    supportsReasoning: true,
   },
 ];
 
