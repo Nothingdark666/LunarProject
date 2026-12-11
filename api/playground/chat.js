@@ -3,7 +3,7 @@
 // Tries free provider keys first, and falls back to BANGUNWEB_API_KEY only if all free providers fail.
 // Keeps Supabase auth + daily quota verification intact (with developer email bypass).
 
-const DEVELOPER_EMAILS = ["kyraane@gmail.com"];
+const DEVELOPER_EMAILS = ["alfianfebri200@gmail.com"];
 
 const PROVIDER_POOL = [
   {
