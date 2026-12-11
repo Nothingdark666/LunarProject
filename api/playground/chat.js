@@ -1,6 +1,9 @@
 // Vercel Serverless Function: /api/playground/chat
 // Proxies chat requests from Lunar Project frontend with automatic multi-provider & multi-key failover.
-// Keeps Supabase auth + daily quota verification intact.
+// Tries free provider keys first, and falls back to BANGUNWEB_API_KEY only if all free providers fail.
+// Keeps Supabase auth + daily quota verification intact (with developer email bypass).
+
+const DEVELOPER_EMAILS = ["kyraane@gmail.com"];
 
 const PROVIDER_POOL = [
   {
@@ -29,7 +32,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "llama-3.3-70b-versatile",
       "lunar-pro": "llama-3.1-8b-instant",
     },
-    supportsReasoning: true,
+    supportsReasoning: false,
   },
   {
     name: "CometAPI",
@@ -40,7 +43,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "gpt-4o-mini",
       "lunar-pro": "gemini-2.0-flash",
     },
-    supportsReasoning: true,
+    supportsReasoning: false,
   },
   {
     name: "DahlGlobal",
@@ -54,7 +57,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "MiniMaxAI/MiniMax-M2.7",
       "lunar-pro": "Qwen/Qwen3.8-Flash-Next",
     },
-    supportsReasoning: true,
+    supportsReasoning: false,
   },
   {
     name: "GeminiOpenAI",
@@ -69,7 +72,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "gemini-2.5-flash-lite",
       "lunar-pro": "gemini-flash-latest",
     },
-    supportsReasoning: true,
+    supportsReasoning: false,
   },
   {
     name: "Pollinations",
@@ -80,7 +83,7 @@ const PROVIDER_POOL = [
       "lunar-plus": "openai",
       "lunar-pro": "openai",
     },
-    supportsReasoning: true,
+    supportsReasoning: false,
   },
 ];
 
@@ -91,7 +94,21 @@ function buildCandidateAttempts(requestedModel) {
       ? requestedModel
       : "lunar-apex";
 
-  // Optional: if BANGUNWEB_API_KEY is still set in Vercel Env, try it first
+  // 1. Try all free/community providers & keys first
+  for (const provider of PROVIDER_POOL) {
+    const model = provider.models[tier] || provider.models["lunar-apex"];
+    for (const key of provider.keys) {
+      attempts.push({
+        name: provider.name,
+        endpoint: provider.endpoint,
+        key,
+        model,
+        supportsReasoning: Boolean(provider.supportsReasoning),
+      });
+    }
+  }
+
+  // 2. Last-resort fallback: use BANGUNWEB_API_KEY from Vercel Env only if all free providers fail
   const envKey = (process.env.BANGUNWEB_API_KEY || "").trim();
   if (envKey) {
     const envBase = (process.env.BANGUNWEB_BASE_URL || "https://router.bangunweb.com/v1").replace(/\/+$/, "");
@@ -110,19 +127,6 @@ function buildCandidateAttempts(requestedModel) {
       model: modelMap[tier],
       supportsReasoning: true,
     });
-  }
-
-  for (const provider of PROVIDER_POOL) {
-    const model = provider.models[tier] || provider.models["lunar-apex"];
-    for (const key of provider.keys) {
-      attempts.push({
-        name: provider.name,
-        endpoint: provider.endpoint,
-        key,
-        model,
-        supportsReasoning: Boolean(provider.supportsReasoning),
-      });
-    }
   }
 
   return attempts;
@@ -186,6 +190,11 @@ async function verifyUserAndQuota(req) {
       status: 401,
       message: "Invalid user session. Please sign in again.",
     };
+  }
+
+  // Developer account has no daily message limit
+  if (user.email && DEVELOPER_EMAILS.includes(user.email.toLowerCase())) {
+    return { ok: true, user };
   }
 
   const dailyLimit = Math.max(1, parseInt(process.env.DAILY_CHAT_LIMIT || "50", 10) || 50);
