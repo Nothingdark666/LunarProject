@@ -1,23 +1,131 @@
 // Vercel Serverless Function: /api/playground/chat
-// Proxies chat requests from Lunar Project frontend to bangunweb.com using a server-side secret key.
-// When SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set, verifies user JWT and enforces daily quota.
+// Proxies chat requests from Lunar Project frontend with automatic multi-provider & multi-key failover.
+// Keeps Supabase auth + daily quota verification intact.
 
-const DEFAULT_BASE_URL = "https://router.bangunweb.com/v1";
+const PROVIDER_POOL = [
+  {
+    name: "FreeToken",
+    endpoint: "https://freetoken.website/v1/chat/completions",
+    keys: [
+      "sk-tf-bmt44kxuocvyxqztl293chggwbtg1n35",
+      "sk-tf-a4yzz9ronyenfp5wn2f8f232kznq9kkp",
+      "sk-tf-udeohiwjjpt90j0tnafg26e5bh4um7im",
+      "sk-tf-5rm2umlb4fwjrh1e7pu687mxns7nvr02",
+      "sk-tf-x9u0xfizkqzayeenxbk1afws1kd4z07h",
+    ],
+    models: {
+      "lunar-apex": "DeepSeek-V4-Pro",
+      "lunar-plus": "claude-5-sonnet",
+      "lunar-pro": "DeepSeek-V4-Flash",
+    },
+    supportsReasoning: true,
+  },
+  {
+    name: "Groq",
+    endpoint: "https://api.groq.com/openai/v1/chat/completions",
+    keys: ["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"],
+    models: {
+      "lunar-apex": "llama-3.3-70b-versatile",
+      "lunar-plus": "llama-3.3-70b-versatile",
+      "lunar-pro": "llama-3.1-8b-instant",
+    },
+    supportsReasoning: false,
+  },
+  {
+    name: "CometAPI",
+    endpoint: "https://api.cometapi.com/v1/chat/completions",
+    keys: ["sk-Vgf0zDtBeRKTdplxQEa1mMfPEbTVHpyKwTtD5zx36eQJABlg"],
+    models: {
+      "lunar-apex": "deepseek-reasoner",
+      "lunar-plus": "gpt-4o-mini",
+      "lunar-pro": "gemini-2.0-flash",
+    },
+    supportsReasoning: false,
+  },
+  {
+    name: "DahlGlobal",
+    endpoint: "https://inference.dahl.global/v1/chat/completions",
+    keys: [
+      "dahl_JM5n8VpwDq7JLyvxqKTVhgEiXAMmDMJug",
+      "dahl_y4n3gGXzsG883n1yydVMG4mT6ZwE3NF3",
+    ],
+    models: {
+      "lunar-apex": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "lunar-plus": "MiniMaxAI/MiniMax-M2.7",
+      "lunar-pro": "Qwen/Qwen3.8-Flash-Next",
+    },
+    supportsReasoning: false,
+  },
+  {
+    name: "GeminiOpenAI",
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    keys: [
+      "AQ.Ab8RN6KQVoXCS89sMt1vpJjt02YXjBSQCexU7bOkedNwguCanQ",
+      "AQ.Ab8RN6IJxozrcK5GK3PR0hxtwKvGlvJehU3Y5nO6c8RpscjqFA",
+      "AQ.Ab8RN6KOrRwJYR5uCbUZ-5C-MLRE9E738qmlWKFBA9H-mOSV6w",
+    ],
+    models: {
+      "lunar-apex": "gemini-2.5-flash-lite",
+      "lunar-plus": "gemini-2.5-flash-lite",
+      "lunar-pro": "gemini-flash-latest",
+    },
+    supportsReasoning: false,
+  },
+  {
+    name: "Pollinations",
+    endpoint: "https://text.pollinations.ai/openai/chat/completions",
+    keys: [""],
+    models: {
+      "lunar-apex": "openai",
+      "lunar-plus": "openai",
+      "lunar-pro": "openai",
+    },
+    supportsReasoning: false,
+  },
+];
 
-function resolveUpstreamModel(requestedModel) {
-  const apexModel = process.env.LUNAR_MODEL_APEX || process.env.LUNAR_MODEL_PRO || "deepseek/deepseek-v4.1-flash";
-  const plusModel = process.env.LUNAR_MODEL_PLUS || apexModel;
-  const proModel = process.env.LUNAR_MODEL_PRO || apexModel;
+function buildCandidateAttempts(requestedModel) {
+  const attempts = [];
+  const tier =
+    requestedModel === "lunar-plus" || requestedModel === "lunar-pro"
+      ? requestedModel
+      : "lunar-apex";
 
-  switch (requestedModel) {
-    case "lunar-plus":
-      return plusModel;
-    case "lunar-pro":
-      return proModel;
-    case "lunar-apex":
-    default:
-      return apexModel;
+  // Optional: if BANGUNWEB_API_KEY is still set in Vercel Env, try it first
+  const envKey = (process.env.BANGUNWEB_API_KEY || "").trim();
+  if (envKey) {
+    const envBase = (process.env.BANGUNWEB_BASE_URL || "https://router.bangunweb.com/v1").replace(/\/+$/, "");
+    const apexModel = process.env.LUNAR_MODEL_APEX || process.env.LUNAR_MODEL_PRO || "deepseek/deepseek-v4.1-flash";
+    const plusModel = process.env.LUNAR_MODEL_PLUS || apexModel;
+    const proModel = process.env.LUNAR_MODEL_PRO || apexModel;
+    const modelMap = {
+      "lunar-apex": apexModel,
+      "lunar-plus": plusModel,
+      "lunar-pro": proModel,
+    };
+    attempts.push({
+      name: "BangunWebEnv",
+      endpoint: `${envBase}/chat/completions`,
+      key: envKey,
+      model: modelMap[tier],
+      supportsReasoning: true,
+    });
   }
+
+  for (const provider of PROVIDER_POOL) {
+    const model = provider.models[tier] || provider.models["lunar-apex"];
+    for (const key of provider.keys) {
+      attempts.push({
+        name: provider.name,
+        endpoint: provider.endpoint,
+        key,
+        model,
+        supportsReasoning: Boolean(provider.supportsReasoning),
+      });
+    }
+  }
+
+  return attempts;
 }
 
 function isOriginAllowed(req) {
@@ -33,7 +141,6 @@ async function verifyUserAndQuota(req) {
   const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
-  // If Supabase is not configured yet, skip auth gate
   if (!supabaseUrl || !serviceKey) {
     return { ok: true, user: null };
   }
@@ -127,15 +234,6 @@ module.exports = async function handler(req, res) {
     return res.status(403).json({ error: { message: "Origin not allowed." } });
   }
 
-  const apiKey = process.env.BANGUNWEB_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({
-      error: {
-        message: "Server configuration incomplete: BANGUNWEB_API_KEY is not set in Vercel Environment Variables.",
-      },
-    });
-  }
-
   const authCheck = await verifyUserAndQuota(req);
   if (!authCheck.ok) {
     return res.status(authCheck.status).json({ error: { message: authCheck.message } });
@@ -166,66 +264,74 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: { message: "No valid messages provided." } });
   }
 
-  const upstreamModel = resolveUpstreamModel(body.model);
-  const baseUrl = (process.env.BANGUNWEB_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const attempts = buildCandidateAttempts(body.model);
+  let lastStatus = 502;
+  let lastMessage = "All AI providers failed to respond. Please try again shortly.";
 
-  const payload = {
-    model: upstreamModel,
-    messages: sanitizedMessages,
-    stream: true,
-    max_tokens: 4096,
-  };
+  for (const attempt of attempts) {
+    const payload = {
+      model: attempt.model,
+      messages: sanitizedMessages,
+      stream: true,
+      max_tokens: 4096,
+    };
 
-  if (body.reasoning_effort && body.reasoning_effort !== "none") {
-    payload.reasoning_effort = body.reasoning_effort;
-  }
+    if (attempt.supportsReasoning && body.reasoning_effort && body.reasoning_effort !== "none") {
+      payload.reasoning_effort = body.reasoning_effort;
+    }
 
-  try {
-    const upstream = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(payload),
-    });
+    const headers = { "Content-Type": "application/json" };
+    if (attempt.key) {
+      headers.Authorization = `Bearer ${attempt.key}`;
+    }
 
-    if (!upstream.ok) {
-      let errMsg = `Upstream error (${upstream.status}). Please try again.`;
-      try {
-        const errJson = await upstream.json();
-        if (errJson && errJson.error && errJson.error.message) {
-          errMsg = errJson.error.message;
-        }
-      } catch {
-        // Keep generic upstream error message without leaking raw server details
-      }
-      return res.status(upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502).json({
-        error: { message: errMsg },
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+
+    try {
+      const upstream = await fetch(attempt.endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal: controller.signal,
       });
+      clearTimeout(timer);
+
+      if (!upstream.ok || !upstream.body) {
+        lastStatus = upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502;
+        try {
+          const errJson = await upstream.json();
+          if (errJson && errJson.error && errJson.error.message) {
+            lastMessage = errJson.error.message;
+          }
+        } catch {
+          // Try next key/provider
+        }
+        continue;
+      }
+
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+
+      const reader = upstream.body.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        res.write(decoder.decode(value, { stream: true }));
+      }
+
+      return res.end();
+    } catch {
+      clearTimeout(timer);
+      // Network error or timeout: automatically fall back to next key/provider
+      continue;
     }
-
-    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-    res.setHeader("Cache-Control", "no-cache, no-transform");
-    res.setHeader("Connection", "keep-alive");
-
-    if (!upstream.body) {
-      return res.status(502).json({ error: { message: "Empty response stream from model provider." } });
-    }
-
-    const reader = upstream.body.getReader();
-    const decoder = new TextDecoder();
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      res.write(decoder.decode(value, { stream: true }));
-    }
-
-    return res.end();
-  } catch (err) {
-    return res.status(502).json({
-      error: { message: "Unable to reach the AI model provider right now. Please try again shortly." },
-    });
   }
+
+  return res.status(lastStatus).json({
+    error: { message: lastMessage },
+  });
 };
