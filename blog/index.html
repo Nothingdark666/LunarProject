@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog: coding, models and browser AI | Lunar Project</title>
+<meta name="description" content="Engineering notes, model comparisons and practical guides from the Lunar Project team on Lunar Apex, Lunar Plus, Lunar Pro and browser-based AI workflows.">
+<link rel="canonical" href="https://lunarproject.web.id/blog">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta property="og:site_name" content="Lunar Project">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Blog: coding, models and browser AI | Lunar Project">
+<meta property="og:description" content="Engineering notes, model comparisons and practical guides from the Lunar Project team on Lunar Apex, Lunar Plus, Lunar Pro and browser-based AI workflows.">
+<meta property="og:url" content="https://lunarproject.web.id/blog">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Blog: coding, models and browser AI | Lunar Project">
+<meta name="twitter:description" content="Engineering notes, model comparisons and practical guides from the Lunar Project team on Lunar Apex, Lunar Plus, Lunar Pro and browser-based AI workflows.">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="preload" href="/static/fonts/general-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/gambetta-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/lunar.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://lunarproject.web.id/","name":"Home","position":1},{"@type":"ListItem","item":"https://lunarproject.web.id/blog","name":"Blog","position":2}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","itemListElement":[{"@type":"ListItem","name":"Introducing Lunar Project: free AI chat for coding and technical research","position":1,"url":"https://lunarproject.web.id/chat"},{"@type":"ListItem","name":"Lunar Apex, Lunar Plus, and Lunar Pro: choosing the right model for your task","position":2,"url":"https://lunarproject.web.id/#models"},{"@type":"ListItem","name":"Instant, Think, and Think hard: how reasoning modes shape response latency","position":3,"url":"https://lunarproject.web.id/chat?model=lunar-apex"},{"@type":"ListItem","name":"Real-time Supabase sync: keeping chat history across mobile and desktop","position":4,"url":"https://lunarproject.web.id/account"},{"@type":"ListItem","name":"Server-isolated API keys: why upstream credentials never reach the browser","position":5,"url":"https://lunarproject.web.id/#faq"},{"@type":"ListItem","name":"TypeScript API debouncing with AbortController in browser workspaces","position":6,"url":"https://lunarproject.web.id/chat?model=lunar-plus"},{"@type":"ListItem","name":"Reviewing SQL queries and index selectivity with Lunar Apex","position":7,"url":"https://lunarproject.web.id/chat?model=lunar-apex"},{"@type":"ListItem","name":"Open-weight LLM quantization formats compared for local and cloud inference","position":8,"url":"https://lunarproject.web.id/chat?model=lunar-pro"},{"@type":"ListItem","name":"Designing a 10-language AI interface without duplicating workspace logic","position":9,"url":"https://lunarproject.web.id/#features"}]}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body class="home prod">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Lunar Project home">
+      <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><path d="M21.5 5.2a11.5 11.5 0 1 0 5.3 19.3A9.5 9.5 0 0 1 21.5 5.2Z" fill="currentColor"/></svg>
+      <span>Lunar Project</span>
+    </a>
+    <ul class="nav-main">
+      <li><a href="/#features">Features</a><span class="sep"> · </span></li>
+      <li><a href="/#models">Models</a><span class="sep"> · </span></li>
+      <li><a href="/#faq">FAQ</a></li>
+    </ul>
+    <div class="header-end">
+      <div class="auth-slot" data-auth-slot></div>
+      <a class="d-btn d-btn-sm lg-btn" href="/chat">Try It Now Free</a>
+      <details class="menu">
+        <summary aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></summary>
+        <nav class="menu-panel" aria-label="Menu">
+          <a href="/#features">Features</a>
+          <a href="/#models">Models</a>
+          <a href="/#faq">FAQ</a>
+          <a href="/blog" aria-current="page">Blog</a>
+          <a href="/use-cases">Use cases</a>
+          <a href="/login?next=/chat">Log in</a>
+          <a href="/account">Account</a>
+          <a href="/chat">Try It Now Free</a>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="ph" aria-labelledby="sec-h">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span>Blog</span></nav>
+      <h1 id="sec-h">Blog: coding, models and browser AI</h1>
+      <p class="lede">Engineering notes, model comparisons and practical guides from the Lunar Project team.</p>
+    </div>
+  </section>
+
+  <section class="ps ps-first">
+    <div class="wrap">
+      <div class="cover-grid" data-more="6">
+        <a class="cover-card" href="/chat">
+          <div class="cover-frame"><span class="cover-tag">Launch</span><span aria-hidden="true"><svg class="cover-art" viewBox="0 0 640 360" role="img" aria-label="Crescent orbital arcs converging into a focal point" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="320" cy="180" r="140" stroke="var(--d-fl)" stroke-opacity=".35" stroke-width="1"/><circle cx="320" cy="180" r="102" stroke="var(--d-fl)" stroke-opacity=".45" stroke-width="1"/><circle cx="320" cy="180" r="64" stroke="var(--d-fl)" stroke-opacity=".55" stroke-width="1"/><path d="M235 110a94 94 0 1 0 112 146 78 78 0 0 1-112-146Z" stroke="var(--d-accent)" stroke-width="2"/><circle cx="394" cy="126" r="4" fill="var(--d-accent)" stroke="none"/></g></svg></span></div>
+          <span class="cover-meta">December 10, 2026 · 4 min</span>
+          <b>Introducing Lunar Project: free AI chat for coding and technical research</b>
+          <span class="cover-desc">Open Lunar AI Chat directly in your browser with Lunar Apex, Lunar Plus, and Lunar Pro, built for clean code generation, debugging, and technical drafting.</span>
+        </a>
+
+        <a class="cover-card" href="/#models">
+          <div class="cover-frame"><span class="cover-tag">Models</span><span aria-hidden="true"><svg class="cover-art" viewBox="0 0 640 360" role="img" aria-label="Three parallel tracks comparing depth, speed, and balance" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M90 105h460M90 180h460M90 255h460" stroke="var(--d-fl)" stroke-opacity=".38" stroke-width="1"/><path d="M90 105h360" stroke="var(--d-accent)" stroke-width="2"/><circle cx="450" cy="105" r="5" fill="var(--d-accent)" stroke="none"/><path d="M90 180h265" stroke="var(--d-fl)" stroke-opacity=".85" stroke-width="1.6"/><circle cx="355" cy="180" r="4" stroke="var(--d-fl)" stroke-width="1.4"/><path d="M90 255h180" stroke="var(--d-fl)" stroke-opacity=".65" stroke-width="1.4"/><circle cx="270" cy="255" r="4" stroke="var(--d-fl)" stroke-width="1.4"/></g></svg></span></div>
+          <span class="cover-meta">December 8, 2026 · 6 min</span>
+          <b>Lunar Apex, Lunar Plus, and Lunar Pro: choosing the right model for your task</b>
+          <span class="cover-desc">When to reach for deep architectural reasoning with Lunar Apex, balanced daily workflows with Lunar Plus, or rapid snippets with Lunar Pro.</span>
+        </a>
+
+        <a class="cover-card" href="/chat?model=lunar-apex">
+          <div class="cover-frame"><span class="cover-tag">Architecture</span><span aria-hidden="true"><svg class="cover-art" viewBox="0 0 640 360" role="img" aria-label="Stepped reasoning curves across three latency tiers" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M60 280h520" stroke="var(--d-fl)" stroke-opacity=".45" stroke-width="1"/><path d="M80 280C180 280 220 210 310 210C400 210 440 120 560 95" stroke="var(--d-accent)" stroke-width="2"/><path d="M80 280C190 280 250 235 350 235C440 235 480 185 560 175" stroke="var(--d-fl)" stroke-opacity=".55" stroke-width="1.2"/><path d="M80 280C210 280 290 255 560 245" stroke="var(--d-fl)" stroke-opacity=".38" stroke-width="1"/><circle cx="310" cy="210" r="3.5" fill="var(--d-accent)" stroke="none"/><circle cx="560" cy="95" r="4.5" fill="var(--d-accent)" stroke="none"/></g></svg></span></div>
+          <span class="cover-meta">December 5, 2026 · 7 min</span>
+          <b>Instant, Think, and Think hard: how reasoning modes shape response latency</b>
+          <span class="cover-desc">A practical breakdown of how thinking budgets affect multi-file debugging, edge-case verification, and time-to-first-token inside Lunar AI Chat.</span>
+        </a>
+
+        <a class="cover-card" href="/account">
+          <div class="cover-frame"><span class="cover-tag">Engineering</span><span aria-hidden="true"><svg class="cover-art" viewBox="0 0 640 360" role="img" aria-label="Synchronized nodes connected by bidirectional state lines" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="110" y="130" width="96" height="100" rx="10" stroke="var(--d-fl)" stroke-opacity=".65" stroke-width="1.2"/><rect x="434" y="130" width="96" height="100" rx="10" stroke="var(--d-fl)" stroke-opacity=".65" stroke-width="1.2"/><circle cx="320" cy="180" r="32" stroke="var(--d-accent)" stroke-width="2"/><path d="M206 164h82M352 164h82M206 196h82M352 196h82" stroke="var(--d-fl)" stroke-opacity=".55" stroke-width="1.2"/><circle cx="320" cy="180" r="5" fill="var(--d-accent)" stroke="none"/></g></svg></span></div>
+          <span class="cover-meta">December 2, 2026 · 5 min</span>
+          <b>Real-time Supabase sync: keeping chat history across mobile and desktop</b>
+          <span class="cover-desc">How Lunar Project pairs instant local responsiveness with row-level Supabase persistence so your threads stay in sync wherever you sign in.</span>
+        </a>
+
+        <a class="cover-card" href="/#faq">
+          <div class="cover-frame"><span class="cover-tag">Security</span><span aria-hidden="true"><svg class="cover-art" viewBox="0 0 640 360" role="img" aria-label="Isolated boundary separating client and server proxy layers" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="90" y="90" width="170" height="180" rx="12" stroke="var(--d-fl)" stroke-opacity=".55" stroke-width="1.2"/><rect x="380" y="90" width="170" height="180" rx="12" stroke="var(--d-fl)" stroke-opacity=".55" stroke-width="1.2"/><path d="M320 55v250" stroke="var(--d-accent)" stroke-width="2" stroke-dasharray="6 6"/><path d="M260 180h120" stroke="var(--d-accent)" stroke-width="2"/><circle cx="320" cy="180" r="5" fill="var(--d-accent)" stroke="none"/></g></svg></span></div>
+          <span class="cover-meta">November 29, 2026 · 4 min</span>
+          <b>Server-isolated API keys: why upstream credentials never reach the browser</b>
+          <span class="cover-desc">Inside our Vercel serverless proxy architecture that keeps model provider tokens strictly in server-side environment variables.</span>
+        </a>
+
+        <a class="cover-card" href="/chat?model=lunar-plus">
+          <div class="cover-frame"><span class="cover-tag">Coding</span><span aria-hidden="true"><svg class="cover-art" viewBox="0 0 640 360" role="img" aria-label="Signal pulses cancelled before reaching the endpoint" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M80 180h90l24-52 30 104 26-52h110" stroke="var(--d-fl)" stroke-opacity=".48" stroke-width="1.2"/><path d="M360 180h90l24-36 28 72 20-36h38" stroke="var(--d-accent)" stroke-width="2"/><line x1="360" y1="120" x2="360" y2="240" stroke="var(--d-fl)" stroke-opacity=".7" stroke-width="1.2"/><circle cx="560" cy="180" r="4.5" fill="var(--d-accent)" stroke="none"/></g></svg></span></div>
+          <span class="cover-meta">November 24, 2026 · 6 min</span>
+          <b>TypeScript API debouncing with AbortController in browser workspaces</b>
+          <span class="cover-desc">Eliminating stale streaming responses and race conditions when users switch models or edit prompts mid-request.</span>
+        </a>
+
+        <a class="cover-card" href="/chat?model=lunar-apex">
+          <div class="cover-frame"><span class="cover-tag">Databases</span><span aria-hidden="true"><svg class="cover-art" viewBox="0 0 640 360" role="img" aria-label="Balanced B-tree branches converging on indexed leaf nodes" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="280" y="64" width="80" height="36" rx="6" stroke="var(--d-accent)" stroke-width="2"/><rect x="140" y="162" width="80" height="36" rx="6" stroke="var(--d-fl)" stroke-opacity=".65" stroke-width="1.2"/><rect x="420" y="162" width="80" height="36" rx="6" stroke="var(--d-accent)" stroke-width="1.8"/><rect x="80" y="260" width="76" height="32" rx="6" stroke="var(--d-fl)" stroke-opacity=".45" stroke-width="1"/><rect x="200" y="260" width="76" height="32" rx="6" stroke="var(--d-fl)" stroke-opacity=".45" stroke-width="1"/><rect x="364" y="260" width="76" height="32" rx="6" stroke="var(--d-fl)" stroke-opacity=".45" stroke-width="1"/><rect x="484" y="260" width="76" height="32" rx="6" stroke="var(--d-accent)" stroke-width="2"/><path d="M300 100L180 162M165 198L118 260M195 198L238 260M445 198L402 260" stroke="var(--d-fl)" stroke-opacity=".5" stroke-width="1.2"/><path d="M340 100L460 162L522 260" stroke="var(--d-accent)" stroke-width="2"/></g></svg></span></div>
+          <span class="cover-meta">November 19, 2026 · 8 min</span>
+          <b>Reviewing SQL queries and index selectivity with Lunar Apex</b>
+          <span class="cover-desc">A repeatable workflow for diagnosing sequential scans, composite index order, and Postgres query plans using structured prompts.</span>
+        </a>
+
+        <a class="cover-card" href="/chat?model=lunar-pro">
+          <div class="cover-frame"><span class="cover-tag">Research</span><span aria-hidden="true"><svg class="cover-art" viewBox="0 0 640 360" role="img" aria-label="Precision grid compressing from 16-bit to 4-bit blocks" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="96" y="110" width="110" height="140" rx="8" stroke="var(--d-fl)" stroke-opacity=".55" stroke-width="1.2"/><rect x="265" y="130" width="110" height="100" rx="8" stroke="var(--d-fl)" stroke-opacity=".75" stroke-width="1.4"/><rect x="434" y="150" width="110" height="60" rx="8" stroke="var(--d-accent)" stroke-width="2"/><path d="M206 180h59M375 180h59" stroke="var(--d-accent)" stroke-width="1.8"/></g></svg></span></div>
+          <span class="cover-meta">November 14, 2026 · 9 min</span>
+          <b>Open-weight LLM quantization formats compared for local and cloud inference</b>
+          <span class="cover-desc">Understanding GGUF, AWQ, and FP8 trade-offs in memory footprint, throughput, and coding accuracy across modern open-weight models.</span>
+        </a>
+
+        <a class="cover-card" href="/#features">
+          <div class="cover-frame"><span class="cover-tag">Product</span><span aria-hidden="true"><svg class="cover-art" viewBox="0 0 640 360" role="img" aria-label="Ten radial spokes linking to a shared interface core" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="320" cy="180" r="24" stroke="var(--d-accent)" stroke-width="2"/><path d="M320 60v96M320 204v96M200 180h96M344 180h96M235 95l68 68M337 197l68 68M405 95l-68 68M303 197l-68 68" stroke="var(--d-fl)" stroke-opacity=".5" stroke-width="1.2"/><circle cx="320" cy="60" r="4" fill="var(--d-accent)" stroke="none"/><circle cx="320" cy="300" r="3" stroke="var(--d-fl)" stroke-width="1.2"/><circle cx="200" cy="180" r="3" stroke="var(--d-fl)" stroke-width="1.2"/><circle cx="440" cy="180" r="4" fill="var(--d-accent)" stroke="none"/></g></svg></span></div>
+          <span class="cover-meta">November 8, 2026 · 5 min</span>
+          <b>Designing a 10-language AI interface without duplicating workspace logic</b>
+          <span class="cover-desc">How Lunar Project serves localized landing pages in 10 languages while keeping authentication, chat, and model routing unified.</span>
+        </a>
+      </div>
+
+      <div class="more-wrap">
+        <button type="button" class="d-btn d-btn-ghost lg-btn-ghost more-btn" hidden>Load more posts</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="close-h">
+    <div class="field" aria-hidden="true"></div>
+    <div class="glow" aria-hidden="true"></div>
+    <div class="close-inner">
+      <h2 id="close-h">Open the chat and start typing.</h2>
+      <p>Free access to Lunar Apex, Lunar Plus, and Lunar Pro with Google or email sign-in.</p>
+      <a class="d-btn lg-btn lg-btn-light" href="/chat">Try It Now Free</a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav class="foot-cols" aria-label="Site">
+      <div><span class="foot-h">Explore</span><ul class="foot-links">
+        <li><a href="/#features">Features</a></li>
+        <li><a href="/#models">Models</a></li>
+        <li><a href="/#faq">FAQ</a></li>
+        <li><a href="/blog" aria-current="page">Blog</a></li>
+        <li><a href="/use-cases">Use cases</a></li>
+      </ul></div>
+      <div><span class="foot-h">Workspace</span><ul class="foot-links">
+        <li><a href="/chat">Try It Now Free</a></li>
+        <li><a href="/chat?model=lunar-apex">Lunar Apex</a></li>
+        <li><a href="/chat?model=lunar-plus">Lunar Plus</a></li>
+        <li><a href="/chat?model=lunar-pro">Lunar Pro</a></li>
+      </ul></div>
+    </nav>
+    <nav class="foot-langs" aria-label="Language"><span class="foot-h">Language</span><ul><li><a href="https://lunarproject.web.id/" hreflang="en" lang="en" aria-current="true">English</a></li><li><a href="https://lunarproject.web.id/es" hreflang="es" lang="es">Español</a></li><li><a href="https://lunarproject.web.id/pt-br" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="https://lunarproject.web.id/fr" hreflang="fr" lang="fr">Français</a></li><li><a href="https://lunarproject.web.id/de" hreflang="de" lang="de">Deutsch</a></li><li><a href="https://lunarproject.web.id/ja" hreflang="ja" lang="ja">日本語</a></li><li><a href="https://lunarproject.web.id/ko" hreflang="ko" lang="ko">한국어</a></li><li><a href="https://lunarproject.web.id/zh" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li><li><a href="https://lunarproject.web.id/ru" hreflang="ru" lang="ru">Русский</a></li><li><a href="https://lunarproject.web.id/id" hreflang="id" lang="id">Bahasa Indonesia</a></li></ul></nav>
+    <div class="foot-bar"><div class="foot-left"><small class="foot-credit">© 2026 Lunar Project</small></div></div>
+  </div>
+</footer>
+</body>
+</html>

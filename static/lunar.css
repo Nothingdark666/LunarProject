@@ -1,0 +1,1190 @@
+/* Lunar Project: Liquid Glass Buttons, Multi-Device Responsiveness, Accessibility & Theme Preservation */
+
+/* Keep navbar, cards, modals, and sidebar crisp without blur (R-10 dose cap) */
+.site-header,
+.privacy-stat,
+.fv-modal::backdrop,
+.dsearch::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.site-header {
+  background: var(--d-bg);
+}
+
+/* Fix oversized cropped footer wordmark on mobile & desktop */
+.foot-word {
+  display: none;
+}
+
+.site-footer {
+  padding-bottom: 56px;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+/* R-39: Pointer cursor on enabled interactive elements, not-allowed on disabled */
+a[href],
+button,
+summary,
+select,
+label[for],
+[role="button"],
+[role="tab"],
+[role="radio"],
+[role="switch"] {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+/* R-32: Clear focus-visible indicator across all interactive controls */
+a[href]:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--d-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Liquid Glass Buttons (Accent-only glass surface on primary/action controls)
+   ========================================================================== */
+.lg-btn,
+.d-btn.lg-btn,
+.seg-btn[aria-checked="true"] {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(36, 40, 38, 0.86) 0%, rgba(16, 18, 17, 0.94) 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.38),
+    0 6px 18px rgba(10, 12, 11, 0.16),
+    0 1px 3px rgba(10, 12, 11, 0.12);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.lg-btn::before,
+.d-btn.lg-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+.lg-btn:hover,
+.d-btn.lg-btn:hover,
+.seg-btn[aria-checked="true"]:hover {
+  background: linear-gradient(180deg, rgba(46, 52, 49, 0.9) 0%, rgba(20, 23, 22, 0.96) 100%);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    0 10px 24px rgba(10, 12, 11, 0.22),
+    0 2px 6px rgba(10, 12, 11, 0.14);
+  transform: translateY(-1px);
+}
+
+.lg-btn:active,
+.d-btn.lg-btn:active {
+  transform: translateY(0) scale(0.985);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 3px 10px rgba(10, 12, 11, 0.16);
+}
+
+/* Light Liquid Glass variant for dark closing banner */
+.close .lg-btn-light,
+.lg-btn-light {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(236, 240, 238, 0.82) 100%);
+  color: #111312;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(17, 19, 18, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.close .lg-btn-light::before,
+.lg-btn-light::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.close .lg-btn-light:hover,
+.lg-btn-light:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(244, 247, 245, 0.9) 100%);
+  color: #111312;
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 12px 28px rgba(0, 0, 0, 0.34);
+}
+
+/* Ghost Liquid Glass variant for secondary chat actions (+ New chat) */
+.d-btn-ghost.lg-btn-ghost,
+.btn-ghost.lg-btn-ghost {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(242, 244, 243, 0.62) 100%);
+  color: var(--d-ink, #111312);
+  border: 1px solid rgba(17, 19, 18, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(17, 19, 18, 0.05),
+    0 3px 10px rgba(17, 19, 18, 0.06);
+}
+
+.d-btn-ghost.lg-btn-ghost:hover,
+.btn-ghost.lg-btn-ghost:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 248, 247, 0.82) 100%);
+  color: var(--d-ink, #111312);
+  border-color: rgba(17, 19, 18, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 6px 16px rgba(17, 19, 18, 0.1);
+}
+
+/* Dark system theme adaptation for Liquid Glass buttons */
+@media (prefers-color-scheme: dark) {
+  .d-btn-ghost.lg-btn-ghost,
+  .btn-ghost.lg-btn-ghost {
+    background: linear-gradient(180deg, rgba(42, 46, 44, 0.75) 0%, rgba(24, 27, 26, 0.82) 100%);
+    color: #f4f5f4;
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 4px 12px rgba(0, 0, 0, 0.28);
+  }
+}
+
+/* ==========================================================================
+   Multi-Device Responsiveness (Mobile, Tablet/iPad, Laptop, MacBook, Desktop)
+   ========================================================================== */
+
+/* Container & Header stability across all desktop/tablet/mobile widths */
+.wrap,
+.site-footer .wrap,
+.home .wrap {
+  width: min(1120px, calc(100% - 48px));
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+.site-header .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.site-header .brand {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.site-header .header-end {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.site-header .nav-main {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+/* Hero CTA alignment */
+.hz-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+
+/* Features / Workflows section */
+.ux {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.ux-panel,
+.ux-pn,
+.ux-px {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ux-fig {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Models list (3 models: Lunar Apex, Lunar Plus, Lunar Pro) */
+.hmodels {
+  border-top: 1px solid var(--d-line);
+}
+
+.hmodel {
+  display: grid;
+  grid-template-columns: minmax(160px, 0.9fr) minmax(0, 1.8fr) auto;
+  align-items: baseline;
+  gap: 8px 32px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--d-line);
+}
+
+.hmodel .sep {
+  display: none;
+}
+
+.hmodel .hname {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.hmodel:nth-child(2) .hname i {
+  background: transparent;
+  border: 1.5px solid var(--d-accent);
+  box-shadow: none;
+}
+
+.hmodel:nth-child(3) .hname i {
+  background: var(--d-ink);
+  opacity: 0.72;
+  box-shadow: none;
+}
+
+.hmodel .hcost {
+  white-space: nowrap;
+}
+
+/* FAQ split */
+.pr-split {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 1.4fr);
+  gap: 24px 56px;
+  align-items: start;
+}
+
+/* Chat Workspace Layout (Desktop & Laptop) */
+.chat-app {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  min-height: calc(100dvh - 64px);
+  height: calc(100dvh - 64px);
+}
+
+.chat-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chat-log {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.bubble {
+  max-width: min(760px, 100%);
+  overflow-wrap: anywhere;
+}
+
+.bubble pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.chat-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.chat-bar .seg {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.chat-bar .seg-btn {
+  white-space: nowrap;
+}
+
+/* Balanced 2x2 prompt chips on Tablet & Desktop */
+.chat-empty {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.chat-empty .chips.center-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 680px;
+  margin: 20px auto 0;
+}
+
+.chat-empty .chips .chip {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  line-height: 1.4;
+  padding: 12px 14px;
+  min-height: 44px;
+}
+
+.chat-input {
+  width: min(820px, calc(100% - 32px));
+  margin-inline: auto;
+}
+
+/* Tablet / iPad / Small Laptop & Mobile Desktop-Mode (<= 1024px) */
+@media (max-width: 1024px) {
+  .wrap,
+  .site-footer .wrap,
+  .home .wrap {
+    width: calc(100% - 40px);
+  }
+
+  .ux {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .hmodel {
+    grid-template-columns: minmax(140px, 0.85fr) minmax(0, 1.5fr) auto;
+    gap: 8px 20px;
+  }
+}
+
+/* Collapse Chat Sidebar & Stack Split Sections cleanly (<= 900px) */
+@media (max-width: 900px) {
+  .pr-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .hmodel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 20px 0;
+  }
+
+  .chat-app {
+    grid-template-columns: minmax(0, 1fr);
+    height: calc(100dvh - 60px);
+    min-height: calc(100dvh - 60px);
+  }
+
+  .chat-side {
+    display: none;
+  }
+
+  .chat-new-sm {
+    display: inline-flex;
+  }
+}
+
+/* Mobile (<= 640px) */
+@media (max-width: 640px) {
+  .wrap,
+  .site-footer .wrap,
+  .home .wrap {
+    width: calc(100% - 32px);
+  }
+
+  .site-header .nav-main,
+  .site-header .auth-slot {
+    display: none;
+  }
+
+  .site-header .header-end {
+    gap: 8px;
+  }
+
+  .site-header .d-btn-sm {
+    padding: 0 14px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .chat-empty .chips.center-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat-bar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .chat-bar .seg {
+    order: 3;
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .chat-bar .seg-btn {
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .chat-input {
+    width: calc(100% - 24px);
+  }
+
+  .menu summary,
+  .d-btn,
+  .d-btn-sm,
+  .seg-btn,
+  .chip,
+  .chat-history button {
+    min-height: 44px;
+  }
+
+  .menu-panel a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* R-39: Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Real-Time Auth Header Slot & Accessible Sign In / Sign Up Dialog
+   ========================================================================== */
+.auth-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--d-ink, #111312);
+}
+
+.auth-user-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.auth-dialog {
+  width: min(420px, calc(100vw - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--d-line, rgba(17, 19, 18, 0.14));
+  border-radius: 16px;
+  background: var(--d-bg, #fafafa);
+  color: var(--d-ink, #111312);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.18);
+}
+
+.auth-dialog::backdrop {
+  background: rgba(10, 12, 11, 0.56);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.auth-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.auth-dialog-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.auth-close {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border: 1px solid var(--d-line, rgba(17, 19, 18, 0.14));
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-google-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--d-line, rgba(17, 19, 18, 0.18));
+  background: #ffffff;
+  color: #111312;
+  font-weight: 500;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.auth-google-btn:hover {
+  background: #f3f5f4;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--d-sec, #5a605d);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--d-line, rgba(17, 19, 18, 0.12));
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(17, 19, 18, 0.05);
+  margin-bottom: 14px;
+}
+
+.auth-tab {
+  min-height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--d-sec, #5a605d);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.auth-tab[aria-selected="true"] {
+  background: var(--d-bg, #ffffff);
+  color: var(--d-ink, #111312);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--d-ink, #111312);
+}
+
+.auth-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--d-line, rgba(17, 19, 18, 0.18));
+  background: transparent;
+  color: var(--d-ink, #111312);
+  font-size: 14px;
+}
+
+.auth-feedback {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  min-height: 18px;
+}
+
+.auth-feedback.is-error {
+  color: #b42318;
+}
+
+.auth-feedback.is-ok {
+  color: #166534;
+}
+
+.auth-gate-btn {
+  margin-top: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .auth-dialog {
+    background: #121413;
+    color: #f4f5f4;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .auth-tabs {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .auth-tab {
+    color: #b5bbb8;
+  }
+
+  .auth-tab[aria-selected="true"] {
+    background: #1e2220;
+    color: #f4f5f4;
+  }
+
+  .auth-field label,
+  .auth-field input,
+  .auth-user {
+    color: #f4f5f4;
+  }
+
+  .auth-field input {
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .auth-feedback.is-error {
+    color: #fda29b;
+  }
+
+  .auth-feedback.is-ok {
+    color: #86efac;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-user-name {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Dedicated /login & /account Pages (Matching Reference Layout & Theme)
+   ========================================================================== */
+.auth-screen,
+.account-screen {
+  min-height: calc(100dvh - 64px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 16px 64px;
+}
+
+.auth-body .auth-screen {
+  min-height: 100dvh;
+}
+
+.auth-wrap {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.auth-brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--d-ink, #111312);
+  color: var(--d-bg, #fafafa);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  text-decoration: none;
+}
+
+.auth-page-title {
+  margin: 0 0 24px;
+  font-family: var(--font-serif, "Gambetta", Georgia, serif);
+  font-size: clamp(28px, 4vw, 34px);
+  font-weight: 400;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--d-ink, #111312);
+}
+
+.auth-card {
+  width: 100%;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--d-line, rgba(17, 19, 18, 0.12));
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(17, 19, 18, 0.04);
+}
+
+.auth-submit-btn,
+.account-cta {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+}
+
+.auth-switch {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--d-sec, #5a605d);
+}
+
+.auth-switch a,
+.auth-switch-btn {
+  border: 0;
+  background: transparent;
+  padding: 0 2px;
+  margin-left: 4px;
+  color: var(--d-ink, #111312);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-wrap {
+  width: min(480px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.account-title {
+  margin: 0 0 10px;
+  font-family: var(--font-serif, "Gambetta", Georgia, serif);
+  font-size: clamp(32px, 5vw, 44px);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.account-sub {
+  margin: 0 0 28px;
+  max-width: 38ch;
+  line-height: 1.5;
+}
+
+.account-card {
+  text-align: left;
+}
+
+.account-details {
+  margin: 0 0 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.account-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--d-line, rgba(17, 19, 18, 0.1));
+  font-size: 14px;
+}
+
+.account-details dt {
+  color: var(--d-sec, #5a605d);
+}
+
+.account-details dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.account-actions > * {
+  flex: 1 1 140px;
+  justify-content: center;
+  text-align: center;
+}
+
+@media (prefers-color-scheme: dark) {
+  .auth-card {
+    background: #141615;
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+
+  .auth-page-title,
+  .auth-switch a,
+  .auth-switch-btn,
+  .account-details dd {
+    color: #f4f5f4;
+  }
+
+  .auth-switch,
+  .account-details dt {
+    color: #a6aca9;
+  }
+
+  .auth-details > div,
+  .account-details > div {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* ==========================================================================
+   Logged-In Account Dashboard (Clean Minimal Layout, No Plan Upsell)
+   ========================================================================== */
+.account-screen[data-state="logged-in"] {
+  display: block;
+  padding: 36px 0 72px;
+}
+
+.account-loading {
+  text-align: center;
+  padding: 40px 0;
+  font-size: 14px;
+}
+
+.account-dash {
+  text-align: left;
+}
+
+.account-dash .crumbs {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--d-sec, #5a605d);
+  margin: 0 0 24px;
+}
+
+.account-dash .crumbs a {
+  color: var(--d-sec, #5a605d);
+  text-decoration: none;
+}
+
+.account-dash .crumbs a:hover {
+  color: var(--d-ink, #111312);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-dash-title {
+  margin: 0 0 8px;
+  font-family: var(--font-serif, "Gambetta", Georgia, serif);
+  font-size: clamp(34px, 5vw, 44px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--d-ink, #111312);
+}
+
+.account-identity {
+  margin: 0 0 24px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--d-sec, #5a605d);
+  overflow-wrap: anywhere;
+}
+
+.account-dash-signout {
+  margin: 0 0 28px;
+}
+
+.account-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  width: auto;
+}
+
+.account-dash-desc {
+  margin: 0 0 18px;
+  max-width: 44ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--d-sec, #5a605d);
+}
+
+.account-dash-cta {
+  margin: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .account-dash-title {
+    color: #f4f5f4;
+  }
+
+  .account-dash .crumbs,
+  .account-dash .crumbs a,
+  .account-identity,
+  .account-dash-desc {
+    color: #a6aca9;
+  }
+
+  .account-dash .crumbs a:hover {
+    color: #f4f5f4;
+  }
+}
+
+/* ==========================================================================
+   Account Dashboard Lower Sections (Workspace Models & Session Details)
+   ========================================================================== */
+.account-section {
+  margin-top: 44px;
+  padding-top: 32px;
+  border-top: 1px solid var(--d-line, rgba(17, 19, 18, 0.1));
+}
+
+.account-section-head {
+  margin: 0 0 18px;
+}
+
+.account-section-title {
+  margin: 0 0 4px;
+  font-family: var(--font-serif, "Gambetta", Georgia, serif);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--d-ink, #111312);
+}
+
+.account-section-sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--d-sec, #5a605d);
+}
+
+.account-model-list {
+  display: grid;
+  border-top: 1px solid var(--d-line, rgba(17, 19, 18, 0.1));
+}
+
+.account-model-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--d-line, rgba(17, 19, 18, 0.1));
+  color: var(--d-ink, #111312);
+  text-decoration: none;
+  transition: border-color 0.18s ease;
+}
+
+.account-model-row:hover {
+  border-bottom-color: var(--d-ink, #111312);
+}
+
+.account-model-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.account-model-copy strong {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--d-ink, #111312);
+}
+
+.account-model-copy span {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--d-sec, #5a605d);
+}
+
+.account-model-action {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--d-line, rgba(17, 19, 18, 0.16));
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--d-ink, #111312);
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.account-model-row:hover .account-model-action {
+  border-color: var(--d-accent, #117a55);
+  color: var(--d-accent-text, #0d6a49);
+}
+
+.account-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+  margin: 0;
+}
+
+.account-meta-item {
+  padding: 16px 18px;
+  border: 1px solid var(--d-line, rgba(17, 19, 18, 0.1));
+  border-radius: 12px;
+  background: var(--d-bg-raise, rgba(17, 19, 18, 0.02));
+}
+
+.account-meta-item dt {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--d-sec, #5a605d);
+}
+
+.account-meta-item dd {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--d-ink, #111312);
+  overflow-wrap: anywhere;
+}
+
+.account-meta-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.account-meta-links a {
+  color: var(--d-ink, #111312);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-meta-links a:hover {
+  color: var(--d-accent-text, #0d6a49);
+}
+
+@media (max-width: 640px) {
+  .account-model-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .account-meta-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .account-section,
+  .account-model-list,
+  .account-model-row {
+    border-color: rgba(244, 245, 244, 0.14);
+  }
+
+  .account-model-row:hover {
+    border-bottom-color: #f4f5f4;
+  }
+
+  .account-section-title,
+  .account-model-copy strong,
+  .account-model-action,
+  .account-meta-item dd,
+  .account-meta-links a {
+    color: #f4f5f4;
+  }
+
+  .account-section-sub,
+  .account-model-copy span,
+  .account-meta-item dt {
+    color: #a6aca9;
+  }
+
+  .account-model-action {
+    border-color: rgba(244, 245, 244, 0.22);
+  }
+
+  .account-model-row:hover .account-model-action,
+  .account-meta-links a:hover {
+    color: #5ee3b0;
+    border-color: #5ee3b0;
+  }
+
+  .account-meta-item {
+    border-color: rgba(244, 245, 244, 0.14);
+    background: rgba(244, 245, 244, 0.04);
+  }
+}

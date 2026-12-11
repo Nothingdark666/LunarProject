@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign In | Lunar Project</title>
+<meta name="description" content="Sign in or create a free Lunar Project account with Google or email to sync your AI chats across devices.">
+<link rel="canonical" href="https://lunarproject.web.id/login">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="preload" href="/static/fonts/general-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/gambetta-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/lunar.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body class="home auth-body">
+<a class="skip" href="#main">Skip to content</a>
+<main id="main" class="auth-screen" data-auth-page>
+  <div class="auth-wrap">
+    <a class="auth-brand-mark" href="/" aria-label="Lunar Project home">
+      <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="M21.5 5.2a11.5 11.5 0 1 0 5.3 19.3A9.5 9.5 0 0 1 21.5 5.2Z" fill="currentColor"/></svg>
+    </a>
+    <h1 class="auth-page-title" data-auth-heading>Sign in</h1>
+
+    <div class="auth-card">
+      <form class="auth-form" data-auth-form>
+        <div class="auth-field">
+          <label for="login-email">Email</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" required placeholder="Your email address">
+        </div>
+        <div class="auth-field">
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Minimum 6 characters">
+        </div>
+        <p class="auth-feedback" data-auth-feedback role="status" aria-live="polite"></p>
+        <button type="submit" class="d-btn lg-btn auth-submit-btn" data-auth-submit>Continue with email</button>
+      </form>
+
+      <div class="auth-divider"><span>OR</span></div>
+
+      <button type="button" class="auth-google-btn" data-auth-google>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.2A7.2 7.2 0 0 1 4.9 12c0-.8.1-1.5.4-2.2V6.7H1.3A12 12 0 0 0 0 12c0 1.9.5 3.8 1.3 5.3l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0A12 12 0 0 0 1.3 6.7l4 3.1c.9-2.9 3.6-5 6.7-5Z"/></svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <p class="auth-switch">
+        <span data-auth-switch-label>Don't have an account?</span>
+        <button type="button" class="auth-switch-btn" data-auth-switch>Sign up</button>
+      </p>
+    </div>
+  </div>
+</main>
+</body>
+</html>
