@@ -2828,3 +2828,55 @@ html[data-theme="dark"] .chat-empty .chip:hover {
     padding: 3px 8px;
   }
 }
+
+/* Clean Liquid Glass Error Bubble */
+.bubble.bot.err {
+  align-self: flex-start;
+  width: auto;
+  max-width: min(560px, 100%);
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(217, 48, 37, 0.07);
+  border: 1px solid rgba(217, 48, 37, 0.24);
+  color: #991b1b;
+  box-shadow: 0 2px 10px rgba(217, 48, 37, 0.06);
+}
+
+.bubble.bot.err .err-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #b42318;
+  margin-bottom: 4px;
+}
+
+.bubble.bot.err .err-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: inherit;
+}
+
+html[data-theme="dark"] .bubble.bot.err {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.30);
+  color: #fecaca;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .bubble.bot.err .err-title {
+  color: #fca5a5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bubble.bot.err {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: rgba(248, 113, 113, 0.30);
+    color: #fecaca;
+    box-shadow: none;
+  }
+  .bubble.bot.err .err-title {
+    color: #fca5a5;
+  }
+}
