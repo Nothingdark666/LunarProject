@@ -198,7 +198,15 @@
 
   function errorBubble(err) {
     const b = Object.assign(document.createElement("div"), { className: "bubble bot err" });
-    b.append(Object.assign(document.createElement("p"), { textContent: err.message }));
+    const title = Object.assign(document.createElement("div"), {
+      className: "err-title",
+      textContent: "Unable to complete request",
+    });
+    const msg = Object.assign(document.createElement("p"), {
+      className: "err-text",
+      textContent: (err && err.message) || "Something went wrong. Please try again.",
+    });
+    b.append(title, msg);
     return b;
   }
 
@@ -506,6 +514,21 @@
     });
   }
 
+  async function fetchAccountQuota(session) {
+    if (!session || !session.access_token) return null;
+    try {
+      const res = await fetch("/api/playground/chat", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: "no-store",
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    }
+  }
+
   // Dedicated /account page handler
   const accountPage = $("[data-account-page]");
   if (accountPage) {
@@ -515,6 +538,7 @@
     const identityEl = $("[data-account-identity]", accountPage);
     const emailEl = $("[data-account-email]", accountPage);
     const providerEl = $("[data-account-provider]", accountPage);
+    const quotaEl = $("[data-account-quota]", accountPage);
     const signOutBtn = $("[data-account-signout]", accountPage);
     const feedbackEl = $("[data-account-feedback]", accountPage);
 
@@ -560,6 +584,16 @@
         if (providerEl) {
           const rawProv = (u.app_metadata && u.app_metadata.provider) ? String(u.app_metadata.provider) : "email";
           providerEl.textContent = rawProv.charAt(0).toUpperCase() + rawProv.slice(1);
+        }
+        if (quotaEl) {
+          quotaEl.textContent = "Checking...";
+          fetchAccountQuota(state.session).then((q) => {
+            if (!quotaEl) return;
+            if (!q) { quotaEl.textContent = "Unavailable"; return; }
+            quotaEl.textContent = (q.isDeveloper || q.limit === "unlimited")
+              ? "Unlimited (Developer)"
+              : `${q.remaining} / ${q.limit} remaining today (${q.used || 0} used)`;
+          });
         }
         accountPage.dataset.state = "logged-in";
         if (outBox) outBox.hidden = true;
@@ -1470,6 +1504,13 @@
       updateGreeting();
       if (!state.enabled) { loadLocalChats(); renderHistory(); renderLog(); return; }
       if (state.session && state.session.user) {
+        fetchAccountQuota(state.session).then((q) => {
+          if (!quotaBadge || !q) return;
+          quotaBadge.hidden = false;
+          quotaBadge.textContent = (q.isDeveloper || q.limit === "unlimited")
+            ? "Unlimited"
+            : `${q.remaining}/${q.limit} left`;
+        });
         await syncFromSupabase();
         setupRealtime(state.session.user.id);
       } else {
