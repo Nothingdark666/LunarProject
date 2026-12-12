@@ -516,11 +516,21 @@
     });
 
     if (!res.ok) {
-      let msg = "Something went wrong. Please try again.";
+      let msg = "";
       try {
-        const j = await res.json();
-        msg = (j.error && j.error.message) || msg;
+        const raw = await res.text();
+        try {
+          const j = JSON.parse(raw);
+          msg = (j && ((j.error && j.error.message) || j.message || j.detail)) || "";
+        } catch (_) {
+          if (res.status === 504) {
+            msg = "Server timed out waiting for AI response (HTTP 504). Please try again.";
+          } else if (raw && raw.length < 180 && !raw.trim().startsWith("<")) {
+            msg = `${raw.trim()} (HTTP ${res.status})`;
+          }
+        }
       } catch (_) {}
+      if (!msg) msg = `Request failed (HTTP ${res.status}). Please try again.`;
       throw Object.assign(new Error(msg), { status: res.status });
     }
 
