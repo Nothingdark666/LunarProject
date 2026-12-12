@@ -1,8 +1,9 @@
 {
   "name": "Lunar Project",
-  "short_name": "Lunar Project",
-  "start_url": "/",
-  "display": "browser",
+  "short_name": "Lunar",
+  "start_url": "/chat",
+  "scope": "/",
+  "display": "standalone",
   "background_color": "#fafafa",
   "theme_color": "#fafafa",
   "icons": [
