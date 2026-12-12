@@ -11,30 +11,87 @@
 
   function md(src) {
     const blocks = [];
-    let s = esc(src).replace(/```([\w+-]*)\n?([\s\S]*?)(```|$)/g, (_, lang, code) => {
-      blocks.push(`<pre><code>${code.replace(/\n$/, "")}</code></pre>`);
-      return `\u0000${blocks.length - 1}\u0000`;
+    const inlineFmt = (str) =>
+      str
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+        .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener nofollow">$1</a>');
+
+    let s = esc(src).replace(/```([\w.+-]*)\n?([\s\S]*?)(```|$)/g, (_, lang, code) => {
+      const cleanLang = (lang || "").trim();
+      const cleanCode = code.replace(/\n$/, "");
+      blocks.push(
+        `<div class="code-block"><div class="code-head"><span class="code-lang">${cleanLang || "code"}</span><button type="button" class="code-copy" data-copy-code>Copy</button></div><pre><code>${cleanCode}</code></pre></div>`
+      );
+      return `\n\n\u0000${blocks.length - 1}\u0000\n\n`;
     });
-    s = s
-      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
-      .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener nofollow">$1</a>');
-    const out = [];
-    for (const para of s.split(/\n{2,}/)) {
-      const lines = para.split("\n");
-      if (lines.every((l) => /^\s*[-*] /.test(l))) {
-        out.push("<ul>" + lines.map((l) => "<li>" + l.replace(/^\s*[-*] /, "") + "</li>").join("") + "</ul>");
-      } else if (lines.every((l) => /^\s*\d+[.)] /.test(l))) {
-        out.push("<ol>" + lines.map((l) => "<li>" + l.replace(/^\s*\d+[.)] /, "") + "</li>").join("") + "</ol>");
-      } else if (/^#{1,3} /.test(para)) {
-        const lvl = para.match(/^#+/)[0].length;
-        const [head, ...rest] = lines;
-        out.push(`<h${lvl + 1}>${head.replace(/^#+ /, "")}</h${lvl + 1}>` + (rest.length ? "<p>" + rest.join("<br>") + "</p>" : ""));
-      } else if (/^\u0000\d+\u0000$/.test(para.trim())) {
-        out.push(para.trim());
+
+    const splitRow = (line) => {
+      let t = line.trim();
+      if (t.startsWith("|")) t = t.slice(1);
+      if (t.endsWith("|")) t = t.slice(0, -1);
+      return t.split("|").map((c) => inlineFmt(c.trim()));
+    };
+    const isTableSep = (line) =>
+      /^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*(?::?-{2,}:?\s*\|?)?\s*$/.test(line) && line.includes("-");
+
+    // Extract GFM pipe tables even if preceded by a single newline
+    const rawLines = s.split("\n");
+    const rebuilt = [];
+    for (let idx = 0; idx < rawLines.length; idx++) {
+      const line = rawLines[idx];
+      const next = rawLines[idx + 1];
+      if (next !== undefined && line.includes("|") && isTableSep(next)) {
+        const headers = splitRow(line);
+        const bodyRows = [];
+        idx += 2;
+        while (idx < rawLines.length && rawLines[idx].includes("|") && rawLines[idx].trim() !== "") {
+          bodyRows.push(rawLines[idx]);
+          idx++;
+        }
+        idx--;
+        const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>`;
+        const tbody = `<tbody>${bodyRows
+          .map((r) => {
+            const cells = splitRow(r);
+            return `<tr>${headers.map((_, cIdx) => `<td>${cells[cIdx] ?? ""}</td>`).join("")}</tr>`;
+          })
+          .join("")}</tbody>`;
+        blocks.push(`<div class="chat-table-wrap"><table>${thead}${tbody}</table></div>`);
+        rebuilt.push("", `\u0000${blocks.length - 1}\u0000`, "");
       } else {
-        out.push("<p>" + lines.join("<br>") + "</p>");
+        rebuilt.push(line);
+      }
+    }
+    s = rebuilt.join("\n");
+
+    const out = [];
+    for (const rawPara of s.split(/\n{2,}/)) {
+      const para = rawPara.trim();
+      if (!para) continue;
+      if (/^\u0000\d+\u0000$/.test(para)) {
+        out.push(para);
+        continue;
+      }
+      const lines = para.split("\n");
+      if (lines.every((l) => /^\s*[-*_]{3,}\s*$/.test(l))) {
+        out.push("<hr>");
+      } else if (lines.every((l) => /^\s*&gt;\s?/.test(l))) {
+        out.push("<blockquote>" + lines.map((l) => inlineFmt(l.replace(/^\s*&gt;\s?/, ""))).join("<br>") + "</blockquote>");
+      } else if (lines.every((l) => /^\s*[-*] /.test(l))) {
+        out.push("<ul>" + lines.map((l) => "<li>" + inlineFmt(l.replace(/^\s*[-*] /, "")) + "</li>").join("") + "</ul>");
+      } else if (lines.every((l) => /^\s*\d+[.)] /.test(l))) {
+        out.push("<ol>" + lines.map((l) => "<li>" + inlineFmt(l.replace(/^\s*\d+[.)] /, "")) + "</li>").join("") + "</ol>");
+      } else if (/^#{1,4} /.test(lines[0])) {
+        const lvl = Math.min(4, lines[0].match(/^#+/)[0].length);
+        const [head, ...rest] = lines;
+        out.push(
+          `<h${lvl + 1}>${inlineFmt(head.replace(/^#+ /, ""))}</h${lvl + 1}>` +
+            (rest.length ? "<p>" + rest.map(inlineFmt).join("<br>") + "</p>" : "")
+        );
+      } else {
+        out.push("<p>" + lines.map(inlineFmt).join("<br>") + "</p>");
       }
     }
     return out.join("").replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[+i]);
@@ -499,24 +556,43 @@
     return usage;
   }
 
-  // ---------- chat playground (local fallback + Supabase real-time sync) ----------
+  // ---------- chat playground (Claude-inspired UI + Supabase real-time sync) ----------
   const chat = $("[data-chat]");
   if (chat) {
     const KEY = "lunar.chats.v1";
     const log = $("[data-chat-log]", chat);
     const empty = $("[data-chat-empty]", chat);
+    const greetingEl = $("[data-chat-greeting]", chat);
     const form = $("[data-chat-form]", chat);
     const ta = $("textarea", form);
     const send = $("[data-chat-send]", chat);
-    const effortSel = $("[data-chat-effort]", chat);
     const histEl = $("[data-chat-history]", chat);
     const modelBtns = $$("[data-model]", chat);
+    const effortBtns = $$("[data-effort]", chat);
     const chatLabel = $("[data-chat-label]", chat);
+    const modelPill = $("[data-model-sheet-open]", chat);
+    const modelSheet = $("[data-model-sheet]", chat);
+    const drawerToggle = $("[data-drawer-toggle]", chat);
+    const drawerClose = $("[data-drawer-close]", chat);
+    const drawerBackdrop = $("[data-drawer-backdrop]", chat);
+    const attachToggle = $("[data-attach-toggle]", chat);
+    const attachMenu = $("[data-attach-menu]", chat);
+    const attachPhotoBtn = $("[data-attach-photo]", chat);
+    const attachFileBtn = $("[data-attach-file]", chat);
+    const photoInput = $("[data-file-photo]", chat);
+    const docInput = $("[data-file-doc]", chat);
+    const attachListEl = $("[data-chat-attachments]", chat);
 
     let chats = [];
     let cur = null;
     let controller = null;
+    let isSubmitting = false;
     let realtimeChan = null;
+    let pendingAttachments = [];
+    let effort = "none";
+
+    const EFFORT_LABELS = { none: "Instant", low: "Think", high: "Think hard" };
+    const MODEL_LABELS = { "lunar-apex": "Lunar Apex", "lunar-plus": "Lunar Plus", "lunar-pro": "Lunar Pro" };
 
     const loadLocalChats = () => {
       try {
@@ -533,27 +609,203 @@
     };
 
     const params = new URLSearchParams(location.search);
-    let model = params.get("model") || (modelBtns[0] && modelBtns[0].dataset.model);
-    if (!modelBtns.some((b) => b.dataset.model === model) && modelBtns[0]) {
-      model = modelBtns[0].dataset.model;
+    let model = params.get("model") || (modelBtns[0] && modelBtns[0].dataset.model) || "lunar-apex";
+    if (!MODEL_LABELS[model]) model = "lunar-apex";
+
+    function updateModelPill() {
+      const mLabel = MODEL_LABELS[model] || "Lunar Apex";
+      const eLabel = EFFORT_LABELS[effort] || "Instant";
+      if (modelPill) modelPill.textContent = `${mLabel} · ${eLabel}`;
     }
 
     function setModel(m, syncUrl = false) {
-      model = m;
-      modelBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.model === m)));
-      const activeBtn = modelBtns.find((b) => b.dataset.model === m);
-      const label = activeBtn ? activeBtn.textContent.trim() : "Lunar Apex";
+      model = MODEL_LABELS[m] ? m : "lunar-apex";
+      modelBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.model === model)));
+      const label = MODEL_LABELS[model];
       if (ta) ta.placeholder = `Message ${label}...`;
       if (chatLabel) chatLabel.textContent = `Message ${label}`;
-      if (cur) cur.model = m;
+      if (cur) cur.model = model;
+      updateModelPill();
       if (syncUrl && window.history && window.history.replaceState) {
         const nextUrl = new URL(window.location.href);
-        nextUrl.searchParams.set("model", m);
+        nextUrl.searchParams.set("model", model);
         window.history.replaceState(null, "", nextUrl.pathname + nextUrl.search);
       }
     }
+
+    function setEffort(next) {
+      effort = EFFORT_LABELS[next] ? next : "none";
+      effortBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.effort === effort)));
+      updateModelPill();
+    }
+
     modelBtns.forEach((b) => b.addEventListener("click", () => setModel(b.dataset.model, true)));
+    effortBtns.forEach((b) => b.addEventListener("click", () => setEffort(b.dataset.effort)));
     setModel(model);
+    setEffort(effort);
+
+    function updateGreeting() {
+      if (!greetingEl) return;
+      const u = authState.session && authState.session.user;
+      if (!u) {
+        greetingEl.textContent = "Lunar AI Chat";
+        return;
+      }
+      const h = new Date().getHours();
+      const salutation = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+      const name = (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || (u.email ? u.email.split("@")[0] : "");
+      greetingEl.textContent = name ? `${salutation}, ${name}` : "Lunar AI Chat";
+    }
+
+    function setDrawerOpen(open) {
+      const isMobile = window.matchMedia("(max-width: 900px)").matches;
+      if (isMobile) {
+        chat.classList.toggle("is-drawer-open", open);
+        if (drawerBackdrop) drawerBackdrop.hidden = !open;
+        if (drawerToggle) drawerToggle.setAttribute("aria-expanded", String(open));
+      } else {
+        const collapsed = !open;
+        chat.classList.toggle("is-sidebar-collapsed", collapsed);
+        if (drawerToggle) drawerToggle.setAttribute("aria-expanded", String(open));
+      }
+    }
+
+    if (drawerToggle) {
+      drawerToggle.addEventListener("click", () => {
+        const isMobile = window.matchMedia("(max-width: 900px)").matches;
+        const open = isMobile ? !chat.classList.contains("is-drawer-open") : chat.classList.contains("is-sidebar-collapsed");
+        setDrawerOpen(open);
+      });
+    }
+    if (drawerClose) drawerClose.addEventListener("click", () => setDrawerOpen(false));
+    if (drawerBackdrop) drawerBackdrop.addEventListener("click", () => setDrawerOpen(false));
+
+    function setModelSheetOpen(open) {
+      if (!modelSheet) return;
+      modelSheet.hidden = !open;
+      if (modelPill) modelPill.setAttribute("aria-expanded", String(open));
+    }
+    if (modelPill) modelPill.addEventListener("click", () => setModelSheetOpen(true));
+    $$("[data-model-sheet-close]", chat).forEach((b) => b.addEventListener("click", () => setModelSheetOpen(false)));
+    if (modelSheet) {
+      modelSheet.addEventListener("click", (e) => {
+        if (e.target === modelSheet) setModelSheetOpen(false);
+      });
+    }
+
+    function setAttachMenuOpen(open) {
+      if (!attachMenu) return;
+      attachMenu.hidden = !open;
+      if (attachToggle) attachToggle.setAttribute("aria-expanded", String(open));
+    }
+    if (attachToggle) {
+      attachToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setAttachMenuOpen(attachMenu ? attachMenu.hidden : false);
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (attachMenu && !attachMenu.hidden && !e.target.closest(".chat-attach-wrap")) {
+        setAttachMenuOpen(false);
+      }
+    });
+
+    function renderAttachments() {
+      if (!attachListEl) return;
+      attachListEl.innerHTML = "";
+      attachListEl.hidden = pendingAttachments.length === 0;
+      pendingAttachments.forEach((att, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "chat-att-chip";
+        if (att.type === "image") {
+          const img = document.createElement("img");
+          img.className = "chat-att-thumb";
+          img.src = att.dataUrl;
+          img.alt = att.name;
+          chip.appendChild(img);
+        }
+        const name = document.createElement("span");
+        name.className = "chat-att-name";
+        name.textContent = att.name;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "chat-att-remove";
+        rm.setAttribute("aria-label", `Remove ${att.name}`);
+        rm.textContent = "x";
+        rm.addEventListener("click", () => {
+          pendingAttachments.splice(idx, 1);
+          renderAttachments();
+        });
+        chip.append(name, rm);
+        attachListEl.appendChild(chip);
+      });
+    }
+
+    function readImageResized(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read image."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => resolve(String(reader.result));
+          img.onload = () => {
+            const maxDim = 1280;
+            let { width, height } = img;
+            if (width <= maxDim && height <= maxDim) {
+              resolve(String(reader.result));
+              return;
+            }
+            const scale = maxDim / Math.max(width, height);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(width * scale);
+            canvas.height = Math.round(height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (attachPhotoBtn && photoInput) {
+      attachPhotoBtn.addEventListener("click", () => {
+        setAttachMenuOpen(false);
+        photoInput.click();
+      });
+      photoInput.addEventListener("change", async () => {
+        const file = photoInput.files && photoInput.files[0];
+        photoInput.value = "";
+        if (!file) return;
+        try {
+          const dataUrl = await readImageResized(file);
+          pendingAttachments.push({ type: "image", name: file.name, dataUrl });
+          renderAttachments();
+        } catch (err) {
+          announce(err.message);
+        }
+      });
+    }
+
+    if (attachFileBtn && docInput) {
+      attachFileBtn.addEventListener("click", () => {
+        setAttachMenuOpen(false);
+        docInput.click();
+      });
+      docInput.addEventListener("change", async () => {
+        const file = docInput.files && docInput.files[0];
+        docInput.value = "";
+        if (!file) return;
+        try {
+          const text = await file.text();
+          pendingAttachments.push({ type: "file", name: file.name, text: text.slice(0, 12000) });
+          renderAttachments();
+        } catch (_) {
+          announce("Could not read file.");
+        }
+      });
+    }
 
     function renderEmptyGate() {
       let gateBtn = $("[data-chat-signin-gate]", empty);
@@ -574,13 +826,23 @@
 
     function renderHistory() {
       histEl.innerHTML = "";
+      if (!chats.length) {
+        const note = document.createElement("p");
+        note.className = "chat-history-empty";
+        note.textContent = "No recent chats yet.";
+        histEl.appendChild(note);
+        return;
+      }
       chats.forEach((c) => {
         const b = document.createElement("button");
         b.type = "button";
         b.textContent = c.title || "New chat";
         b.title = c.title || "";
         if (cur && c.id === cur.id) b.classList.add("on");
-        b.addEventListener("click", () => open(c.id));
+        b.addEventListener("click", () => {
+          open(c.id);
+          if (window.matchMedia("(max-width: 900px)").matches) setDrawerOpen(false);
+        });
         histEl.appendChild(b);
       });
     }
@@ -589,7 +851,28 @@
       const b = document.createElement("div");
       b.className = "bubble " + (m.role === "user" ? "user" : "bot");
       if (m.role === "user") {
-        b.textContent = m.content;
+        if (Array.isArray(m.attachments) && m.attachments.length) {
+          const wrap = document.createElement("div");
+          wrap.className = "msg-attachments";
+          m.attachments.forEach((att) => {
+            if (att.type === "image" && att.dataUrl) {
+              const img = document.createElement("img");
+              img.className = "msg-att-img";
+              img.src = att.dataUrl;
+              img.alt = att.name || "Uploaded image";
+              wrap.appendChild(img);
+            } else {
+              const tag = document.createElement("span");
+              tag.className = "msg-att-file";
+              tag.textContent = att.name || "Attached file";
+              wrap.appendChild(tag);
+            }
+          });
+          b.appendChild(wrap);
+        }
+        const txt = document.createElement("div");
+        txt.textContent = m.displayContent != null ? m.displayContent : m.content;
+        b.appendChild(txt);
       } else {
         b.innerHTML =
           (m.reasoning ? `<details class="thinking"><summary>Thought process</summary>${esc(m.reasoning)}</details>` : "") +
@@ -609,9 +892,46 @@
       const has = cur && Array.isArray(cur.messages) && cur.messages.length > 0;
       empty.hidden = has;
       renderEmptyGate();
+      updateGreeting();
       if (has) cur.messages.forEach((m) => log.appendChild(msgEl(m)));
       log.scrollTop = has ? log.scrollHeight : 0;
     }
+
+    // Working copy button via event delegation + fallback for non-HTTPS / mobile WebViews
+    log.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-copy-code]");
+      if (!btn) return;
+      const block = btn.closest(".code-block");
+      const codeEl = block && block.querySelector("pre code");
+      if (!codeEl) return;
+      const text = codeEl.textContent || "";
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (_) {}
+      if (!copied) {
+        try {
+          const helper = document.createElement("textarea");
+          helper.value = text;
+          helper.setAttribute("readonly", "");
+          helper.style.position = "fixed";
+          helper.style.opacity = "0";
+          document.body.appendChild(helper);
+          helper.select();
+          copied = document.execCommand("copy");
+          helper.remove();
+        } catch (_) {}
+      }
+      btn.textContent = copied ? "Copied" : "Failed";
+      btn.classList.toggle("is-copied", copied);
+      setTimeout(() => {
+        btn.textContent = "Copy";
+        btn.classList.remove("is-copied");
+      }, 1800);
+    });
 
     const statusEl = $("[data-chat-status]", chat);
     const announce = (t) => {
@@ -648,8 +968,11 @@
     function newChat() {
       stop();
       cur = null;
+      pendingAttachments = [];
+      renderAttachments();
       renderHistory();
       renderLog();
+      if (window.matchMedia("(max-width: 900px)").matches) setDrawerOpen(false);
       ta.focus();
     }
     $$("[data-chat-new]", chat).forEach((b) => b.addEventListener("click", newChat));
@@ -707,17 +1030,19 @@
           "postgres_changes",
           { event: "*", schema: "public", table: "conversations", filter: `user_id=eq.${userId}` },
           () => {
-            if (!controller) syncFromSupabase();
+            if (!isSubmitting && !controller) syncFromSupabase();
           }
         )
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "messages", filter: `user_id=eq.${userId}` },
           (payload) => {
-            if (controller) return;
+            if (isSubmitting || controller) return;
             const row = payload.new;
             if (cur && row && row.conversation_id === cur.id) {
-              const exists = cur.messages.some((m) => m.id && m.id === row.id);
+              const exists = cur.messages.some(
+                (m) => (m.id && m.id === row.id) || (m._local && m.role === row.role && m.content === row.content)
+              );
               if (!exists) {
                 cur.messages.push(row);
                 renderLog();
@@ -729,6 +1054,7 @@
     }
 
     authState.onChange(async (state) => {
+      updateGreeting();
       if (!state.enabled) {
         loadLocalChats();
         renderHistory();
@@ -755,7 +1081,7 @@
           conversation_id: convId,
           user_id: userId,
           role: msg.role,
-          content: msg.content,
+          content: typeof msg.content === "string" ? msg.content : msg.displayContent || "",
           reasoning: msg.reasoning || null,
           meta: msg.meta || null,
         })
@@ -770,7 +1096,8 @@
 
     async function submit(q) {
       q = q.trim();
-      if (!q || controller) return;
+      const attachments = pendingAttachments.slice();
+      if ((!q && attachments.length === 0) || controller || isSubmitting) return;
 
       if (authState.enabled && !(authState.session && authState.session.user)) {
         ta.value = q;
@@ -778,111 +1105,140 @@
         return;
       }
 
+      isSubmitting = true;
+      pendingAttachments = [];
+      renderAttachments();
+
+      const fileNotes = attachments
+        .filter((a) => a.type === "file")
+        .map((a) => `[Attached file: ${a.name}]\n\`\`\`\n${a.text}\n\`\`\``)
+        .join("\n\n");
+      const textBody = [q, fileNotes].filter(Boolean).join("\n\n") || "Please analyze the attached image.";
+      const imageParts = attachments
+        .filter((a) => a.type === "image")
+        .map((a) => ({ type: "image_url", image_url: { url: a.dataUrl } }));
+      const apiContent = imageParts.length ? [{ type: "text", text: textBody }, ...imageParts] : textBody;
+
       const userId = authState.session && authState.session.user ? authState.session.user.id : null;
+      const titleSeed = q || (attachments[0] && attachments[0].name) || "New chat";
 
-      if (!cur) {
-        if (authState.enabled && authState.client && userId) {
-          const { data, error } = await authState.client
-            .from("conversations")
-            .insert({ user_id: userId, title: q.slice(0, 60), model })
-            .select("id, title, model")
-            .single();
-          if (error || !data) {
-            announce("Could not create conversation.");
-            return;
-          }
-          cur = { id: data.id, title: data.title, model: data.model, messages: [], loaded: true };
-          chats.unshift(cur);
-        } else {
-          cur = { id: String(Date.now()), title: q.slice(0, 60), model, messages: [], loaded: true };
-          chats.unshift(cur);
-        }
-      }
-
-      const conv = cur;
-      conv.model = model;
-      const userMsg = { role: "user", content: q };
-      conv.messages.push(userMsg);
-      renderHistory();
-      renderLog();
-
-      if (authState.enabled && userId) {
-        await persistRemoteMessage(conv.id, userId, userMsg);
-      }
-
-      const reply = { role: "assistant", content: "", reasoning: "" };
-      const el = msgEl(reply);
-      el.classList.add("typing");
-      log.appendChild(el);
-      controller = new AbortController();
-      send.textContent = "Stop";
-      log.setAttribute("aria-busy", "true");
-      const started = performance.now();
-      const paint = () => {
-        if (cur !== conv) return;
-        el.innerHTML =
-          (reply.reasoning ? `<details class="thinking" open><summary>Thinking...</summary>${esc(reply.reasoning)}</details>` : "") +
-          md(reply.content);
-        log.scrollTop = log.scrollHeight;
-      };
-      let saved = false;
       try {
-        const history = conv.messages.map((m) => ({ role: m.role, content: m.content })).slice(-20);
-        const usage = await streamChat({
-          model: conv.model,
-          messages: history,
-          effort: effortSel.value,
-          signal: controller.signal,
-          onDelta: (t) => {
-            reply.content += t;
-            paint();
-          },
-          onReasoning: (t) => {
-            reply.reasoning += t;
-            paint();
-          },
-        });
-        const secs = ((performance.now() - started) / 1000).toFixed(1);
-        const name = (modelBtns.find((b) => b.dataset.model === conv.model) || {}).textContent || conv.model;
-        reply.meta = `${name} · ${secs}s` + (usage && usage.completion_tokens ? ` · ${usage.completion_tokens} tokens` : "");
-        if (!reply.content) reply.content = "_(no reply)_";
-        conv.messages.push(reply);
-        if (authState.enabled && userId) {
-          await persistRemoteMessage(conv.id, userId, reply);
-        }
-        saved = true;
-        announce("Reply complete.");
-      } catch (err) {
-        if (err.name === "AbortError") {
-          if (reply.content) {
-            reply.meta = "Stopped";
-            conv.messages.push(reply);
-            if (authState.enabled && userId) {
-              await persistRemoteMessage(conv.id, userId, reply);
+        if (!cur) {
+          if (authState.enabled && authState.client && userId) {
+            const { data, error } = await authState.client
+              .from("conversations")
+              .insert({ user_id: userId, title: titleSeed.slice(0, 60), model })
+              .select("id, title, model")
+              .single();
+            if (error || !data) {
+              announce("Could not create conversation.");
+              return;
             }
-            saved = true;
+            cur = { id: data.id, title: data.title, model: data.model, messages: [], loaded: true };
+            chats.unshift(cur);
+          } else {
+            cur = { id: String(Date.now()), title: titleSeed.slice(0, 60), model, messages: [], loaded: true };
+            chats.unshift(cur);
           }
-          announce("Stopped.");
-        } else {
-          conv.messages.pop();
+        }
+
+        const conv = cur;
+        conv.model = model;
+        const userMsg = {
+          role: "user",
+          content: textBody,
+          displayContent: q,
+          attachments,
+          apiContent,
+          _local: true,
+        };
+        conv.messages.push(userMsg);
+        renderHistory();
+        renderLog();
+
+        controller = new AbortController();
+        send.textContent = "Stop";
+        log.setAttribute("aria-busy", "true");
+
+        if (authState.enabled && userId) {
+          await persistRemoteMessage(conv.id, userId, userMsg);
+        }
+
+        const reply = { role: "assistant", content: "", reasoning: "", _local: true };
+        const el = msgEl(reply);
+        el.classList.add("typing");
+        log.appendChild(el);
+        const started = performance.now();
+        const paint = () => {
+          if (cur !== conv) return;
+          el.innerHTML =
+            (reply.reasoning ? `<details class="thinking" open><summary>Thinking...</summary>${esc(reply.reasoning)}</details>` : "") +
+            md(reply.content);
+          log.scrollTop = log.scrollHeight;
+        };
+        let saved = false;
+        try {
+          const history = conv.messages
+            .map((m) => ({ role: m.role, content: m.apiContent || m.content }))
+            .slice(-20);
+          const usage = await streamChat({
+            model: conv.model,
+            messages: history,
+            effort,
+            signal: controller.signal,
+            onDelta: (t) => {
+              reply.content += t;
+              paint();
+            },
+            onReasoning: (t) => {
+              reply.reasoning += t;
+              paint();
+            },
+          });
+          const secs = ((performance.now() - started) / 1000).toFixed(1);
+          const name = MODEL_LABELS[conv.model] || conv.model;
+          reply.meta = `${name} · ${secs}s` + (usage && usage.completion_tokens ? ` · ${usage.completion_tokens} tokens` : "");
+          if (!reply.content) reply.content = reply.reasoning ? "_(Reasoning reached token limit before writing a final answer. Try retrying or switching to Lunar Plus.)_" : "_(no reply)_";
+          conv.messages.push(reply);
+          if (authState.enabled && userId) {
+            await persistRemoteMessage(conv.id, userId, reply);
+          }
+          saved = true;
+          announce("Reply complete.");
+        } catch (err) {
+          if (err.name === "AbortError") {
+            if (reply.content) {
+              reply.meta = "Stopped";
+              conv.messages.push(reply);
+              if (authState.enabled && userId) {
+                await persistRemoteMessage(conv.id, userId, reply);
+              }
+              saved = true;
+            }
+            announce("Stopped.");
+          } else {
+            conv.messages.pop();
+            if (cur === conv) {
+              el.replaceWith(errorBubble(err));
+              ta.value = q;
+              log.scrollTop = log.scrollHeight;
+            }
+            if (err.status === 401 && authState.enabled) openAuthDialog();
+            announce(err.message);
+          }
+        } finally {
+          controller = null;
+          send.textContent = "Send";
+          log.removeAttribute("aria-busy");
+          saveLocal();
           if (cur === conv) {
-            el.replaceWith(errorBubble(err));
-            ta.value = q;
-            log.scrollTop = log.scrollHeight;
+            if (saved) renderLog();
+            else el.classList.toggle("typing", false);
           }
-          if (err.status === 401 && authState.enabled) openAuthDialog();
-          announce(err.message);
+          renderHistory();
         }
       } finally {
-        controller = null;
-        send.textContent = "Send";
-        log.removeAttribute("aria-busy");
-        saveLocal();
-        if (cur === conv) {
-          if (saved) renderLog();
-          else el.classList.toggle("typing", false);
-        }
-        renderHistory();
+        isSubmitting = false;
       }
     }
 
@@ -892,6 +1248,7 @@
         stop();
         return;
       }
+      if (isSubmitting) return;
       const q = ta.value;
       ta.value = "";
       ta.style.height = "";
@@ -904,9 +1261,23 @@
       }
     });
     chat.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && controller) {
-        e.preventDefault();
-        stop();
+      if (e.key === "Escape") {
+        if (attachMenu && !attachMenu.hidden) {
+          setAttachMenuOpen(false);
+          return;
+        }
+        if (modelSheet && !modelSheet.hidden) {
+          setModelSheetOpen(false);
+          return;
+        }
+        if (chat.classList.contains("is-drawer-open")) {
+          setDrawerOpen(false);
+          return;
+        }
+        if (controller) {
+          e.preventDefault();
+          stop();
+        }
       }
     });
     ta.addEventListener("keydown", (e) => {
@@ -917,7 +1288,7 @@
     });
     ta.addEventListener("input", () => {
       ta.style.height = "auto";
-      ta.style.height = Math.min(ta.scrollHeight, 220) + "px";
+      ta.style.height = Math.min(ta.scrollHeight, 180) + "px";
     });
     $$(".chat-empty .chip", chat).forEach((c) => c.addEventListener("click", () => submit(c.textContent)));
   }
