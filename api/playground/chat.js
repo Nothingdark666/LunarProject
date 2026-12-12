@@ -7,7 +7,7 @@ const DEFAULT_BASE_URL = "https://router.bangunweb.com/v1";
 
 // Developer emails that bypass rate limits and daily quota
 const DEVELOPER_EMAILS = [
-  "kyraane@gmail.com",
+  "alfianfebri200@gmail.com",
 ];
 
 const MAX_BODY_BYTES = 4_500_000;
