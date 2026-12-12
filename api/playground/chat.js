@@ -334,7 +334,7 @@ module.exports = async function handler(req, res) {
   }
 
   const messagesWithIdentity = [
-    { role: "system", content: buildLunarIdentityPrompt(body.model) },
+    { role: "system", content: buildIdentitySystemPrompt(body.model) },
     ...sanitizedMessages.filter((m) => m.role !== "system"),
   ];
 
