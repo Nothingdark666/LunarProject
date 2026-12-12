@@ -680,9 +680,21 @@
     if (drawerClose) drawerClose.addEventListener("click", () => setDrawerOpen(false));
     if (drawerBackdrop) drawerBackdrop.addEventListener("click", () => setDrawerOpen(false));
 
+    let sheetCloseTimer = 0;
     function setModelSheetOpen(open) {
       if (!modelSheet) return;
-      modelSheet.hidden = !open;
+      clearTimeout(sheetCloseTimer);
+      if (open) {
+        modelSheet.hidden = false;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => modelSheet.classList.add("is-open"));
+        });
+      } else {
+        modelSheet.classList.remove("is-open");
+        sheetCloseTimer = setTimeout(() => {
+          modelSheet.hidden = true;
+        }, 230);
+      }
       if (modelPill) modelPill.setAttribute("aria-expanded", String(open));
     }
     if (modelPill) modelPill.addEventListener("click", () => setModelSheetOpen(true));
@@ -693,9 +705,21 @@
       });
     }
 
+    let attachCloseTimer = 0;
     function setAttachMenuOpen(open) {
       if (!attachMenu) return;
-      attachMenu.hidden = !open;
+      clearTimeout(attachCloseTimer);
+      if (open) {
+        attachMenu.classList.add("is-animating-out");
+        attachMenu.hidden = false;
+        requestAnimationFrame(() => attachMenu.classList.remove("is-animating-out"));
+      } else {
+        attachMenu.classList.add("is-animating-out");
+        attachCloseTimer = setTimeout(() => {
+          attachMenu.hidden = true;
+          attachMenu.classList.remove("is-animating-out");
+        }, 180);
+      }
       if (attachToggle) attachToggle.setAttribute("aria-expanded", String(open));
     }
     if (attachToggle) {
@@ -824,6 +848,23 @@
       }
     }
 
+    async function deleteChat(id) {
+      if (cur && cur.id === id) {
+        stop();
+        cur = null;
+      }
+      chats = chats.filter((c) => c.id !== id);
+      saveLocal();
+      renderHistory();
+      renderLog();
+      if (authState.enabled && authState.client && authState.session && authState.session.user) {
+        try {
+          await authState.client.from("conversations").delete().eq("id", id);
+        } catch (_) {}
+      }
+      announce("Chat deleted.");
+    }
+
     function renderHistory() {
       histEl.innerHTML = "";
       if (!chats.length) {
@@ -834,17 +875,41 @@
         return;
       }
       chats.forEach((c) => {
+        const row = document.createElement("div");
+        row.className = "chat-history-item" + (cur && c.id === cur.id ? " on" : "");
+
         const b = document.createElement("button");
         b.type = "button";
+        b.className = "chat-history-open";
         b.textContent = c.title || "New chat";
         b.title = c.title || "";
-        if (cur && c.id === cur.id) b.classList.add("on");
         b.addEventListener("click", () => {
           open(c.id);
           if (window.matchMedia("(max-width: 900px)").matches) setDrawerOpen(false);
         });
-        histEl.appendChild(b);
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "chat-history-del";
+        del.textContent = "Delete";
+        del.setAttribute("aria-label", `Delete ${c.title || "chat"}`);
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteChat(c.id);
+        });
+
+        row.append(b, del);
+        histEl.appendChild(row);
       });
+    }
+
+    function extractThinkTags(raw) {
+      const s = String(raw || "");
+      const m = s.match(/^\s*<think>([\s\S]*?)(?:<\/think>|$)/i);
+      if (!m) return { reasoning: "", content: s };
+      const reasoning = m[1].trim();
+      const content = s.slice(m[0].length).replace(/^\s+/, "");
+      return { reasoning, content };
     }
 
     function msgEl(m) {
@@ -874,9 +939,12 @@
         txt.textContent = m.displayContent != null ? m.displayContent : m.content;
         b.appendChild(txt);
       } else {
+        const splitThink = extractThinkTags(m.content || "");
+        const finalReasoning = m.reasoning || splitThink.reasoning;
+        const finalContent = splitThink.content;
         b.innerHTML =
-          (m.reasoning ? `<details class="thinking"><summary>Thought process</summary>${esc(m.reasoning)}</details>` : "") +
-          md(m.content || "");
+          (finalReasoning ? `<details class="thinking"><summary>Thought process</summary>${esc(finalReasoning)}</details>` : "") +
+          md(finalContent);
         if (m.meta) {
           const meta = document.createElement("div");
           meta.className = "msg-meta";
@@ -1166,14 +1234,17 @@
 
         const reply = { role: "assistant", content: "", reasoning: "", _local: true };
         const el = msgEl(reply);
-        el.classList.add("typing");
+        el.classList.add("typing", "is-entering");
         log.appendChild(el);
         const started = performance.now();
         const paint = () => {
           if (cur !== conv) return;
+          const splitThink = extractThinkTags(reply.content);
+          const liveReasoning = reply.reasoning || splitThink.reasoning;
+          const liveContent = splitThink.content;
           el.innerHTML =
-            (reply.reasoning ? `<details class="thinking" open><summary>Thinking...</summary>${esc(reply.reasoning)}</details>` : "") +
-            md(reply.content);
+            (liveReasoning ? `<details class="thinking" open><summary>Thinking...</summary>${esc(liveReasoning)}</details>` : "") +
+            md(liveContent);
           log.scrollTop = log.scrollHeight;
         };
         let saved = false;
@@ -1195,6 +1266,11 @@
               paint();
             },
           });
+          const splitFinal = extractThinkTags(reply.content);
+          if (!reply.reasoning && splitFinal.reasoning) {
+            reply.reasoning = splitFinal.reasoning;
+            reply.content = splitFinal.content;
+          }
           const secs = ((performance.now() - started) / 1000).toFixed(1);
           const name = MODEL_LABELS[conv.model] || conv.model;
           reply.meta = `${name} · ${secs}s` + (usage && usage.completion_tokens ? ` · ${usage.completion_tokens} tokens` : "");
