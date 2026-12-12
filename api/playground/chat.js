@@ -14,6 +14,12 @@ const MAX_BODY_BYTES = 4_500_000;
 const MAX_TOTAL_TEXT_CHARS = 32_000;
 const MAX_IMAGES_PER_REQUEST = 2;
 const UPSTREAM_TIMEOUT_MS = 45_000;
+function fetchWithTimeout(url, options, timeoutMs) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: ac.signal }).finally(() => clearTimeout(timer));
+}
+
 const ALLOWED_EFFORTS = new Set(["none", "low", "medium", "high"]);
 
 // Per-instance sliding window burst rate limiter (defense-in-depth alongside Supabase daily quota)
@@ -154,14 +160,13 @@ async function verifyUserAndQuota(req) {
 
   let user = null;
   try {
-    const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    const userRes = await fetchWithTimeout(`${supabaseUrl}/auth/v1/user`, {
       method: "GET",
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${token}`,
       },
-      signal: AbortSignal.timeout(10_000),
-    });
+    }, 10_000);
     if (!userRes.ok) {
       return {
         ok: false,
@@ -203,7 +208,7 @@ async function verifyUserAndQuota(req) {
 
     const dailyLimit = Math.max(1, parseInt(process.env.DAILY_CHAT_LIMIT || "50", 10) || 50);
     try {
-      const quotaRes = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_daily_quota`, {
+      const quotaRes = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/consume_daily_quota`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -245,6 +250,7 @@ async function verifyUserAndQuota(req) {
 }
 
 module.exports = async function handler(req, res) {
+  try {
   if (req.method === "OPTIONS") {
     res.setHeader("Allow", "POST, OPTIONS");
     return res.status(204).end();
@@ -347,15 +353,14 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const upstream = await fetch(`${baseUrl}/chat/completions`, {
+    const upstream = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
+    }, UPSTREAM_TIMEOUT_MS);
 
     if (!upstream.ok) {
       let errMsg = `Upstream error (${upstream.status}). Please try again.`;
@@ -391,13 +396,29 @@ module.exports = async function handler(req, res) {
 
     return res.end();
   } catch (err) {
-    if (err && (err.name === "TimeoutError" || err.name === "AbortError")) {
-      return res.status(504).json({
-        error: { message: "The AI model took too long to respond. Please try again." },
-      });
+    const msg =
+      err && (err.name === "TimeoutError" || err.name === "AbortError")
+        ? "The AI model took too long to respond. Please try again."
+        : "Unable to reach the AI model provider right now. Please try again shortly.";
+    if (res.headersSent) {
+      res.write(`data: ${JSON.stringify({ error: { message: msg } })}\n\n`);
+      return res.end();
     }
-    return res.status(502).json({
-      error: { message: "Unable to reach the AI model provider right now. Please try again shortly." },
+    const code = err && (err.name === "TimeoutError" || err.name === "AbortError") ? 504 : 502;
+    return res.status(code).json({ error: { message: msg } });
+  }
+  } catch (fatal) {
+    console.error("Chat handler fatal error:", fatal);
+    if (res.headersSent) {
+      try {
+        res.write(`data: ${JSON.stringify({ error: { message: "Internal server error." } })}\n\n`);
+        return res.end();
+      } catch (_) {
+        return;
+      }
+    }
+    return res.status(500).json({
+      error: { message: (fatal && fatal.message) || "Unexpected server error in chat handler." },
     });
   }
 };
