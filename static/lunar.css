@@ -1291,12 +1291,26 @@ body.chat-page .chat-app {
   gap: 4px;
 }
 
-.chat-history button {
+.chat-history-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 10px;
+  transition: background-color 0.16s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chat-history-item:hover,
+.chat-history-item.on {
+  background: rgba(17, 19, 18, 0.07);
+}
+
+.chat-history-open {
   all: unset;
   box-sizing: border-box;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 40px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-radius: 10px;
   font-size: 14px;
   line-height: 1.35;
@@ -1305,17 +1319,41 @@ body.chat-page .chat-app {
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: color 0.16s ease, transform 0.12s ease;
 }
 
-.chat-history button:hover,
-.chat-history button.on {
-  background: rgba(17, 19, 18, 0.07);
+.chat-history-item:hover .chat-history-open,
+.chat-history-item.on .chat-history-open {
   color: var(--d-ink, #111312);
 }
 
-.chat-history button.on {
+.chat-history-item.on .chat-history-open {
   font-weight: 500;
+}
+
+.chat-history-del {
+  all: unset;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 4px 8px;
+  margin-right: 4px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--d-sec, #555e5a);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.chat-history-del:hover {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.chat-history-del:active,
+.chat-history-open:active {
+  transform: scale(0.96);
 }
 
 .chat-history-empty {
@@ -2165,5 +2203,116 @@ body.chat-page .chat-app {
     background: #f4f5f4;
     color: #0a0a0b;
     border-color: #f4f5f4;
+  }
+}
+
+/* ==========================================================================
+   Tactile Click Animations & Smooth Glass Transitions
+   ========================================================================== */
+.chat-glass-pill,
+.chat-plus-btn,
+.chat-model-pill,
+.chat-send-btn,
+.chat-text-btn,
+.chat-attach-item,
+.chat-model-opt,
+.chat-effort-opt,
+.code-copy,
+.chat-empty .chip {
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.18s ease;
+}
+
+.chat-glass-pill:active,
+.chat-plus-btn:active,
+.chat-model-pill:active,
+.chat-send-btn:active,
+.chat-text-btn:active,
+.chat-attach-item:active,
+.chat-model-opt:active,
+.chat-effort-opt:active,
+.code-copy:active,
+.chat-empty .chip:active {
+  transform: scale(0.95);
+}
+
+/* Smooth + Attach Menu Pop */
+.chat-attach-menu {
+  transform-origin: bottom left;
+  transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.chat-attach-menu.is-animating-out {
+  opacity: 0;
+  transform: translateY(8px) scale(0.94);
+}
+
+/* Smooth Model & Effort Bottom Sheet */
+.chat-sheet-backdrop {
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.chat-sheet-backdrop.is-open {
+  opacity: 1;
+}
+
+.chat-sheet-backdrop .chat-sheet {
+  transform: translateY(28px) scale(0.97);
+  opacity: 0;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease;
+}
+
+.chat-sheet-backdrop.is-open .chat-sheet {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* Message Bubble Entrance */
+@keyframes chatBubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.bubble.is-entering {
+  animation: chatBubbleIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-color-scheme: dark) {
+  .chat-history-item:hover,
+  .chat-history-item.on {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .chat-history-open {
+    color: #a6aca9;
+  }
+
+  .chat-history-item:hover .chat-history-open,
+  .chat-history-item.on .chat-history-open {
+    color: #ffffff;
+  }
+
+  .chat-history-del {
+    color: #a6aca9;
+  }
+
+  .chat-history-del:hover {
+    background: rgba(248, 113, 113, 0.16);
+    color: #fca5a5;
   }
 }
